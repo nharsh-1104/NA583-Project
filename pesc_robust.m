@@ -1,7 +1,7 @@
 function [zdot, lambda0, xi] = pesc_robust(t, z, y, p)
-%PESC_ROBUST Original PESC filters/dither with dead-zone and leakage.
+%PESC_ROBUST Filtered gradient with a dead-zone and optional gain decay.
 % No knowledge of p.lambda_star or p.mu_star is used by this controller.
-% Set p.robust.delta = 0 and p.robust.sigma = 0 to recover original PESC.
+% Omit gain_tau to use the original constant gain with legacy settings.
 
 es = p.es;
 lambda_hat = z(1);
@@ -20,9 +20,12 @@ end
 
 % Continuous dead-zone: remove small updates, not the dither itself.
 xi_used = sign(xi) * max(abs(xi) - p.robust.delta, 0);
-% Leakage toward an independently selected reference (not the true peak).
-lambda_hat_d = es.k * xi_used ...
-    - p.robust.sigma * (lambda_hat - p.robust.lambda_safe);
+% Search quickly at brake onset, then reduce sensitivity to gradient noise.
+gain = es.k;
+if isfield(p.robust,'gain_tau')
+    gain = p.robust.final_gain + (es.k - p.robust.final_gain) * exp(-t/p.robust.gain_tau);
+end
+lambda_hat_d = gain * xi_used - p.robust.sigma * (lambda_hat - p.robust.lambda_safe);
 
 % Same outward-update guard as the original controller.
 if (lambda_hat <= 0.03 && lambda_hat_d < 0) || ...
