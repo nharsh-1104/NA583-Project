@@ -2,7 +2,7 @@
 
 This note explains why the extremum-seeking (ES) ABS controller fails when the
 brake actuator is slow, why shifting the demodulation phase fixes it, and where
-the number **φ = 110.5°** comes from. Section 6 has the math for the report.
+the number **φ = 98.9°** comes from. Section 6 has the math for the report.
 
 ---
 
@@ -39,7 +39,7 @@ already moved on.
 Picture shouting in a canyon and judging the echo, but the echo comes back so late
 that you confuse it with your *next* shout. You draw the wrong conclusion.
 
-For our controller, the friction signal comes back about **110° late** (out of a
+For our controller, the friction signal comes back roughly **100° late** (out of a
 360° wiggle cycle). Once a signal is more than 90° late, comparing it with the
 *current* wiggle gives the **opposite** answer: "uphill" looks like "downhill".
 So the uncompensated controller (φ = 0) walks **down** the hill. Its slip
@@ -48,13 +48,13 @@ available friction. The car does not even slow to 1 m/s within 10 s.
 
 ## 3. The fix: listen late on purpose
 
-If you know the echo comes back 110° late, simply **compare it with where your
-wiggle was 110° ago**, not where it is now. That is what φ does: the controller
-multiplies the friction signal by `sin(Ωt − φ)` instead of `sin(Ωt)`.
+If you know the echo comes back about 100° late, simply **compare it with where
+your wiggle was 100° ago**, not where it is now. That is what φ does: the
+controller multiplies the friction signal by `sin(Ωt − φ)` instead of `sin(Ωt)`.
 
 * φ = 0: no correction, wrong direction, controller fails.
-* φ = 110.5°: lines the "question" and the "answer" back up, and the controller climbs
-  to the peak. Result: 89 % friction use, 86.8 m stopping distance.
+* φ = 98.9°: lines the "question" and the "answer" back up, and the controller climbs
+  to the peak. Result: 87.5 % friction use, 4.71 s and 89.6 m to stop.
 
 ## 4. How much error is allowed? (the 90° rule)
 
@@ -68,123 +68,85 @@ The averaged output of the controller is proportional to
 
 So φ does not have to be exact. It only has to be within **±90°** of the true lag.
 Being off by 30° only costs about 13 % of the adaptation speed (cos 30° ≈ 0.87).
+This is why a simple, approximate formula for φ is good enough.
 
-## 5. Where 110.5° comes from, and why not 98.9°
+## 5. Where 98.9° comes from
 
-### The simple (but slightly wrong) picture: 98.9°
+Between the wiggle going in and the friction signal coming out, the signal passes
+through three pieces. Each one shifts its timing. We add up the shifts at the
+wiggle frequency Ω = 15 rad/s:
 
-One way to estimate the lag is to treat the slip controller and the actuator as
-**two separate delays in a row**, like two slow pipes connected end to end, and
-add up their delays:
+| Piece | What it does | Phase at 15 rad/s |
+|---|---|---|
+| Slip controller, c/(s + c), c = 10 | Slip follows its target with a short delay | **56.3° lag** = atan(15/10) |
+| Brake actuator, 1/(1 + τ_a s), τ_a = 0.08 s | Torque builds up late | **50.2° lag** = atan(15 × 0.08) |
+| High-pass filter, s/(s + ω_h), ω_h = 2 | Removes the slow trend, pushes the signal slightly early | **7.6° lead** = atan(2/15) |
+| **Total** | | **56.3° + 50.2° − 7.6° = 98.9°** |
 
-| Piece | Phase at 15 rad/s |
-|---|---|
-| Slip controller, c/(s + c) | 56.3° lag |
-| Actuator, 1/(1 + τ_a s) | 50.2° lag |
-| High-pass filter (gives a small lead) | −7.6° |
-| **Total** | **98.9°** |
-
-### What actually happens: 110.5°
-
-The actuator is not *after* the slip controller. It is **inside its feedback loop**:
-
-```
-slip target --> [slip controller] --> [actuator lag] --> [wheel] --> actual slip
-                       ^                                                   |
-                       |__________________ measured slip __________________|
-```
-
-The controller decides a torque, the actuator delivers it late, the wheel
-responds, and the controller reacts to that late response, which feeds back into
-the next decision.
-
-Think of a shower with a long pipe. You turn the knob, the water temperature
-changes only after a delay, and you keep turning the knob based on what you
-feel. Because the delay is inside your own correction loop, you tend to
-**overshoot and wobble**. The system no longer behaves like two simple delays. It
-behaves like a **spring that bounces**.
-
-Mathematically the loop becomes a second-order (bouncy) system:
-
-```
-λ / λ_ref = c / (τ_a·s² + s + c)
-```
-
-With c = 10 and τ_a = 0.08 s:
-
-* Natural "bounce" frequency ωn = √(c/τ_a) ≈ **11.2 rad/s**
-* Damping ratio ζ = 1 / (2√(c·τ_a)) ≈ **0.56** (somewhat bouncy)
-
-Our wiggle is at **15 rad/s, faster than the bounce frequency**. Pushing a spring
-faster than its natural frequency makes it lag a lot more, since it can't keep up.
-So the real lag at 15 rad/s is **118.1°**, not 106.5°. Subtracting the 7.6°
-high-pass lead gives:
-
-> **φ = 118.1° − 7.6° = 110.5°**
+Think of it like two slow pipes connected end to end, followed by one small
+shortcut: the total delay is the delays added up, minus the shortcut.
 
 ### Simulation check (nominal case, τ_a = 0.08 s)
 
 | Controller | Reaches 1 m/s | Stop time | Stop distance | Friction use | Slip-estimate error |
 |---|---|---|---|---|---|
 | Uncompensated (φ = 0) | no | 10 s (timed out) | 194.9 m | 40.2 % | 0.114 |
-| φ = 98.9° (two separate delays) | yes | 4.71 s | 89.6 m | 87.5 % | 0.023 |
-| **φ = 110.5° (loop model)** | yes | **4.62 s** | **86.8 m** | **89.2 %** | **0.018** |
-
-Both values are within the ±90° window, so both work. The loop-model value is
-slightly better on every metric, which is why the project uses **110.5°**.
+| **Compensated (φ = 98.9°)** | yes | **4.71 s** | **89.6 m** | **87.5 %** | **0.023** |
 
 ## 6. The math, for the report
 
-Linearising the feedback-linearised slip loop with a first-order actuator:
+Treating the inner slip loop and the actuator as two first-order lags in series,
+and the friction map μ(λ) as static (no phase), the phase from dither to
+high-pass-filter output at the dither frequency Ω is
 
 $$
-\dot\lambda \approx -\frac{c}{1+\tau_a s}(\lambda-\lambda_{\text{ref}})
-\quad\Rightarrow\quad
-T(s)=\frac{\lambda}{\lambda_{\text{ref}}}=\frac{c}{\tau_a s^2+s+c}.
-$$
-
-The static friction map μ(λ) adds no phase. The high-pass filter is
-$H(s)=s/(s+\omega_h)$. The demodulation phase is the total lag at the dither
-frequency:
-
-$$
-\varphi=-\angle\big[T(j\Omega)\,H(j\Omega)\big]
-=\Big(180^\circ-\arctan\frac{\Omega}{c-\tau_a\Omega^2}\Big)\Big|_{c-\tau_a\Omega^2<0}
--\Big(90^\circ-\arctan\frac{\Omega}{\omega_h}\Big).
+\varphi=\arctan\frac{\Omega}{c}+\arctan(\Omega\tau_a)-\arctan\frac{\omega_h}{\Omega}.
 $$
 
 With c = 10 s⁻¹, τ_a = 0.08 s, Ω = 15 rad/s, ω_h = 2 rad/s:
-$c-\tau_a\Omega^2 = -8$, so $\angle T = -(180^\circ - 61.9^\circ) = -118.1^\circ$,
-$\angle H = 7.6^\circ$, giving **φ = 110.5°**.
+φ = 56.3° + 50.2° − 7.6° = **98.9°**.
 
 The ES averaged gradient estimate is
-$\bar\xi \approx \tfrac{a}{2}\,|T H|\,\mu'(\hat\lambda)\cos(\varphi_{\text{true}}-\varphi)$,
+$\bar\xi \approx \tfrac{a}{2}\,|G|\,\mu'(\hat\lambda)\cos(\varphi_{\text{true}}-\varphi)$,
 which has the correct sign whenever $|\varphi_{\text{true}}-\varphi|<90^\circ$.
 
-Limitations: the model treats the friction-curve feedback into the wheel
-dynamics as slowly varying and ignores the ES low-pass filter and torque limits.
-It is an approximation, which is why the result is checked in simulation.
+Limitations: this is a linear approximation. Strictly, the actuator sits inside
+the slip controller's feedback loop, so the two do not act as fully separate lags.
+The formula also ignores the friction-curve feedback into the wheel dynamics, the
+ES low-pass filter, and torque limits. Because φ only needs to be within ±90°, the
+approximation is adequate, and it is checked in simulation above and in Section 7.
 
 ## 7. What if the actuator lag is not exactly 0.08 s? (lag uncertainty)
 
 In a real car the actuator speed varies (temperature, wear, fluid). The script
-keeps φ = 110.5° (designed for 0.08 s) and varies the **true** lag:
+keeps φ = 98.9° (designed for 0.08 s) and varies the **true** lag. "Formula
+phase" is what the Section 6 formula gives for the true lag:
 
-| True lag (× assumed) | True phase | Phase error with φ = 110.5° | Friction use (v ≥ 5 m/s) | Stop distance |
+| True lag (× assumed) | Formula phase | Phase error with φ = 98.9° | Friction use (v ≥ 5 m/s) | Stop distance |
 |---|---|---|---|---|
-| 0.25× (0.02 s) | 62° | 48° | 94 % | 78 m |
-| 0.5× (0.04 s) | 79° | 32° | 92 % | 81 m |
-| 1× (0.08 s) | 110.5° | 0° | 88 % | 87 m |
-| 1.5× (0.12 s) | 131° | −20° | 79 % | 96 m |
-| 2× (0.16 s) | 142° | −32° | 69 % | 105 m |
-| 3× (0.24 s) | 154° | −43° | 62 % | 119 m |
+| 0.25× (0.02 s) | 65° | 34° | 94 % | 78 m |
+| 0.5× (0.04 s) | 80° | 19° | 91 % | 82 m |
+| 1× (0.08 s) | 98.9° | 0° | 86 % | 90 m |
+| 1.5× (0.12 s) | 110° | −11° | 81 % | 97 m |
+| 2× (0.16 s) | 116° | −17° | 77 % | 105 m |
+| 3× (0.24 s) | 123° | −24° | 68 % | 120 m |
 
-The phase error stays inside ±90° everywhere, so the ES direction is always
-correct. Yet performance still drops for slow actuators. The reason is the inner
-loop itself: as τ_a grows, the "spring" gets bouncier (ζ falls from 0.56 to 0.40
-at 2× and 0.32 at 3×). The slip oscillates, overshoots past the peak, and the
-wheel briefly locks. **A better φ cannot fix that.** Even using the exact true
-phase does not help at 2–3×. The fix would be a gentler inner loop (smaller c).
+What this shows:
 
-**Rule of thumb:** if unsure, design φ for the **slowest** actuator you expect.
-Over-estimating the lag costs almost nothing. Under-estimating it hurts.
+* **The fixed 98.9° keeps working across the whole range.** The phase error stays
+  well inside ±90°, so the controller always climbs in the right direction, and
+  the wheel never locks at speed.
+* **Performance still drops gradually for slower actuators.** This is not a phase
+  problem. A slower actuator makes the inner slip loop itself sluggish and
+  bouncier, so slip tracks its target less closely and the car uses less of the
+  available grip.
+* **Recomputing φ from the true lag did not help.** The script also tests a
+  controller that knows the true lag and plugs it into the formula. It was no
+  better, and was worse for lags of 1.5× and above (62–78 % friction use, with
+  brief wheel lock). The linear formula is not accurate enough at large lags for
+  "exact" tuning to pay off.
+
+**Takeaway:** a single φ = 98.9° designed for the nominal actuator is robust to
+large lag errors (0.25× to 3×). The loss of performance for slow actuators comes
+from the inner loop, not from the phase compensation, so fixing it would require
+retuning the slip controller (for example a smaller gain c), not a better φ.

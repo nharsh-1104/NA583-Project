@@ -197,11 +197,9 @@ end
 end
 
 function phi = phase_comp(tau_a, c, es)
-% Phase lag from dither to HPF output at s = j*w (see PHASE_COMPENSATION_EXPLAINED.md):
-%   inner loop with actuator inside it: lambda/lambda0 = c/(tau_a s^2 + s + c)
-%   high-pass filter:                    s/(s + wh)
-s   = 1j*es.w;
-phi = mod(-angle(c/(tau_a*s^2 + s + c) * s/(s + es.wh)), 2*pi);
+% Phase lag at the dither frequency w (see PHASE_COMPENSATION_EXPLAINED.md):
+%   slip loop c/(s + c)  +  actuator 1/(1 + tau_a s)  -  HPF lead s/(s + wh)
+phi = atan(es.w/c) + atan(es.w*tau_a) - atan(es.wh/es.w);
 end
 
 function [xdot, meas] = plant(x, u_cmd, p)
