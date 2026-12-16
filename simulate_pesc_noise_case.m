@@ -21,7 +21,7 @@ noise_sigma = 0.05;  % SD of Gaussian samples, in friction-coefficient units
 noise_Ts = 0.02;     % sample interval [s]; linear interpolation between samples
 
 
-p.robust.delta = 0.001; % Soft threshold on the filtered gradient
+p.robust.delta = 0.005; % Lowest mean estimate RMSE in the fixed-road threshold study
 p.robust.sigma = 0;     % Disable the pull toward the initial guess
 p.robust.lambda_safe = lambda_hat0;
 p.robust.final_gain = 1.5;
