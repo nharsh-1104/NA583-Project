@@ -1,6 +1,6 @@
 %RUN_PESC_COMBINED  Combined case: actuator lag + noisy friction + road changes.
 %
-%   Runs the three controllers of combined_controllers.m on both road
+%   Runs the four controllers of combined_controllers.m on both road
 %   schedules for several noise seeds, prints a summary table, and saves
 %   per-run results, the summary and example time histories to
 %   results_combined/.
@@ -9,7 +9,7 @@
 %   combined_controllers.m, pesc_combined.m, road_detector.m,
 %   simulate_combined.m, combined_metrics.m
 %
-%   Runtime: roughly 1-3 s per run (60 runs with the defaults below).
+%   Runtime: roughly 1-3 s per run (80 runs with the defaults below).
 
 clear; clc; close all;
 
@@ -22,8 +22,8 @@ plot_seed = 7;         % seed shown in the time-history figures
 outdir = fullfile(fileparts(mfilename('fullpath')), 'results_combined');
 if ~exist(outdir, 'dir'), mkdir(outdir); end
 
-fprintf('Combined case: lag %.0f ms, noise SD %.3f, phase correction %.1f deg\n\n', ...
-        1000 * p.dist.tau_a, p.dist.noise_sd, rad2deg(ctrl(2).phi));
+fprintf('Combined case: lag %.0f ms, noise SD %.3f, phase correction %.1f deg (formula), %.1f deg (retuned)\n\n', ...
+        1000 * p.dist.tau_a, p.dist.noise_sd, rad2deg(ctrl(2).phi), rad2deg(ctrl(4).phi));
 
 %% ---------------- Run all cases ----------------
 rows = {};
@@ -77,8 +77,8 @@ for r = 1:height(Sum)
 end
 
 %% ---------------- Example time histories ----------------
-colors = {[0.70 0.22 0.22], [0.09 0.40 0.63], [0.35 0.40 0.46]};   % red, blue, grey
-styles = {'-', '-', '--'};
+colors = {[0.45 0.45 0.45], [0.75 0.20 0.20], [0.85 0.55 0.10], [0.10 0.40 0.70]};   % grey, red, orange, blue
+styles = {'--', '-', ':', '-'};
 for ip = 1:numel(profiles)
     runs = example.(profiles{ip});
     fig = figure('Name', ['Combined - ' profiles{ip}], 'Position', [100 100 1000 620]);

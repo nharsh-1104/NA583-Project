@@ -10,6 +10,10 @@ function ctrl = combined_controllers(p)
 %                      - road-change detector, reset, hold (road fix)
 %   ctrl(3) Guarded  : Stacked, with a stricter road detector that only
 %                      runs above 5 m/s (fewer false detections).
+%   ctrl(4) Retuned  : Stacked with every setting unchanged except the
+%                      demodulation phase, phi = 10 deg instead of the
+%                      formula value 53.9 deg. The formula over-corrects
+%                      here; 10 deg was chosen from run_phase_sweep.m.
 %
 %   To test another combination, copy an entry and switch fields on/off.
 
@@ -51,4 +55,8 @@ ctrl(2).detector      = det_stacked;
 ctrl(3) = ctrl(2);
 ctrl(3).name     = 'Guarded';
 ctrl(3).detector = det_guarded;
+
+ctrl(4) = ctrl(2);
+ctrl(4).name = 'Retuned';
+ctrl(4).phi  = deg2rad(10);     % empirically retuned phase (see run_phase_sweep.m)
 end
