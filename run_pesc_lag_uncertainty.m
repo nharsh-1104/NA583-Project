@@ -1,44 +1,24 @@
-%RUN_PESC_LAG_UNCERTAINTY  Case 1: actuator phase lag and lag uncertainty.
-%
-%   Part 1 - nominal case (true lag = assumed lag = 0.08 s): uncompensated vs.
-%            phase-compensated PESC, six-panel figure.
-%   Part 2 - lag uncertainty: the phase compensation phi is designed for an ASSUMED actuator time
-%   constant tau_a_nom = 0.08 s. The TRUE time constant is swept from
-%   0.25x to 3x the assumed value to see how sensitive the compensated
-%   controller is to that modelling error.
-%
-%   Controllers compared
-%     ES phi=0   original PESC, no phase compensation
-%     ES comp    phi designed from the ASSUMED lag (tau_a_nom)
-%     ES aware   phi designed from the TRUE lag (best case: lag known exactly)
-%
-%   Outputs (results/): nominal_phase_lag.png, lag_uncertainty_metrics.csv,
-%                       sweep_lag_uncertainty.png, time_histories.png
-%   Needs: pesc.m, slip_controller.m
-
 clear; clc; close all;
 outdir = fullfile(fileparts(mfilename('fullpath')), 'results');
 if ~exist(outdir, 'dir'), mkdir(outdir); end
 
-%% ---------------- Parameters ----------------
 p.m = 400;  p.g = 9.81;  p.R = 0.3;  p.I = 1.0;  p.B = 0.01;  p.Tmax = 5000;
-p.c = 10;                                   % inner slip-loop bandwidth [rad/s]
+p.c = 10;
 p.lambda_star = 0.15;  p.mu_star = 0.8;
 p.mu_fun = @(lam) 2*p.mu_star*p.lambda_star*lam ./ (p.lambda_star^2 + lam.^2);
 p.es = struct('a',0.02, 'w',15, 'wh',2, 'wl',3, 'k',5, 'phi',0, ...
-              'lam_min',0.03, 'lam_max',0.30);   % bounds as in pesc.m
-p.tau_a_nom = 0.08;                         % ASSUMED actuator lag [s]
-p.tau_a     = 0.08;                         % TRUE actuator lag    [s] (swept)
+              'lam_min',0.03, 'lam_max',0.30);
+p.tau_a_nom = 0.08;
+p.tau_a     = 0.08;
 p.sim = struct('v0',33.33, 'lambda_hat0',0.05, 'v_stop',1.0, 't_end',10, ...
                'RelTol',1e-5, 'MaxStep',1e-3);
 
-ratios = [0.25 0.5 0.75 1 1.25 1.5 2 2.5 3];  % true / assumed tau_a
+ratios = [0.25 0.5 0.75 1 1.25 1.5 2 2.5 3];    % true / assumed actuator lag
 ctrls  = {'ES phi=0', 'ES comp', 'ES aware'};
 
 phi_nom = phase_comp(p.tau_a_nom, p.c, p.es);
 fprintf('Assumed tau_a = %.3f s -> phi = %.1f deg\n', p.tau_a_nom, rad2deg(phi_nom));
 
-%% ---------------- Part 1: nominal phase-lag case (true lag = assumed) ----------------
 un = simulate(configure(p, 1, 'ES phi=0'));
 co = simulate(configure(p, 1, 'ES comp'));
 
@@ -57,14 +37,14 @@ lbl_un = 'Uncomp (\phi=0^o)';
 lbl_co = sprintf('Comp (\\phi=%.0f^o)', rad2deg(phi_nom));
 c_un = hex('#f47230');  c_co = hex('#257de0');
 
-subplot(3,2,1);   % friction
+subplot(3,2,1);
 plot(un.t, un.sig.mu, '--', 'Color', c_un, 'LineWidth', 1.2); hold on;
 plot(co.t, co.sig.mu, 'Color', c_co, 'LineWidth', 1.2);
 yline(p.mu_star, '--k', '\mu^*');
 xlabel('t [s]'); ylabel('\mu'); title('Friction coefficient'); grid on;
 legend(lbl_un, lbl_co, 'Location','best');
 
-subplot(3,2,2);   % slip and estimate
+subplot(3,2,2);
 plot(un.t, un.sig.lambda, ':', 'Color', c_un, 'LineWidth', 0.8); hold on;
 plot(un.t, un.sig.lambda_hat, '--', 'Color', c_un, 'LineWidth', 1.2);
 plot(co.t, co.sig.lambda, ':', 'Color', c_co, 'LineWidth', 0.8);
@@ -73,7 +53,7 @@ yline(p.lambda_star, '--k', '\lambda^*');
 xlabel('t [s]'); ylabel('slip'); title('Slip and optimal-slip estimate'); grid on;
 legend('\lambda (uncomp)', '\lambda_{hat} (uncomp)', '\lambda (comp)', '\lambda_{hat} (comp)', 'Location','best');
 
-subplot(3,2,3);   % speeds
+subplot(3,2,3);
 plot(un.t, un.sig.v, '--', 'Color', c_un, 'LineWidth', 1.2); hold on;
 plot(un.t, p.R*un.sig.w, ':', 'Color', c_un, 'LineWidth', 1.0);
 plot(co.t, co.sig.v, 'Color', c_co, 'LineWidth', 1.2);
@@ -81,20 +61,20 @@ plot(co.t, p.R*co.sig.w, ':', 'Color', c_co, 'LineWidth', 1.0);
 xlabel('t [s]'); ylabel('[m/s]'); title('Vehicle and wheel speed'); grid on;
 legend('v (uncomp)', 'R\omega (uncomp)', 'v (comp)', 'R\omega (comp)', 'Location','best');
 
-subplot(3,2,4);   % torque
+subplot(3,2,4);
 plot(un.t, un.sig.u, '--', 'Color', c_un, 'LineWidth', 1.2); hold on;
 plot(co.t, co.sig.u, 'Color', c_co, 'LineWidth', 1.2);
 xlabel('t [s]'); ylabel('T_b [N m]'); title('Brake torque'); grid on;
 legend(lbl_un, lbl_co, 'Location','best');
 
-subplot(3,2,5);   % gradient estimate
+subplot(3,2,5);
 plot(un.t, un.sig.xi, '--', 'Color', c_un, 'LineWidth', 1.2); hold on;
 plot(co.t, co.sig.xi, 'Color', c_co, 'LineWidth', 1.2);
 yline(0, 'k:');
 xlabel('t [s]'); ylabel('\xi'); title('Gradient estimate'); grid on;
 legend(lbl_un, lbl_co, 'Location','best');
 
-subplot(3,2,6);   % operating points
+subplot(3,2,6);
 lam_grid = linspace(0, 1, 500);
 plot(lam_grid, p.mu_fun(lam_grid), 'k', 'LineWidth', 1.2); hold on;
 plot(un.sig.lambda, un.sig.mu, '.', 'Color', c_un, 'MarkerSize', 3);
@@ -106,9 +86,6 @@ sgtitle(sprintf('Phase lag, nominal case (\\tau_a = %.2f s)', p.tau_a), 'FontWei
 exportgraphics(f, fullfile(outdir, 'nominal_phase_lag.png'), 'Resolution', 150);
 close(f);
 
-%% ---------------- Part 2: lag uncertainty sweep ----------------
-
-%% ---------------- Sweep ----------------
 rows = {};
 for r = ratios
     for c = 1:numel(ctrls)
@@ -116,7 +93,7 @@ for r = ratios
         m  = simulate(pc).metrics;
         rows(end+1,:) = {r, pc.tau_a, ctrls{c}, rad2deg(pc.es.phi), m.reached, m.t_stop, ...
             m.s_stop, m.mu_util, m.mu_util_hs, m.slip_rms, m.slip_rms_hs, m.est_rms, ...
-            m.est_final, m.torque_tv, m.sat_frac, m.bound_frac, m.lock_frac, m.lock_v}; %#ok<SAGROW>
+            m.est_final, m.torque_tv, m.sat_frac, m.bound_frac, m.lock_frac, m.lock_v};  %#ok<SAGROW>
         fprintf('  ratio %-5g %-9s phi %6.1f deg | mu_util(v>=5) %.3f  s_stop %6.1f m  est_rms %.3f  lock %.3f\n', ...
                 r, ctrls{c}, rad2deg(pc.es.phi), m.mu_util_hs, m.s_stop, m.est_rms, m.lock_frac);
     end
@@ -127,7 +104,6 @@ T = cell2table(rows, 'VariableNames', {'tau_ratio','tau_a_true','controller','ph
 writetable(T, fullfile(outdir, 'lag_uncertainty_metrics.csv'));
 disp(T(:, {'tau_ratio','controller','phi_deg','reached','s_stop','mu_util_hs','est_rms','lock_frac','lock_v'}));
 
-%% ---------------- Metric-vs-ratio figure ----------------
 colors = {hex('#f47230'), hex('#257de0'), hex('#00b894')};
 marks  = {'s', 'o', '^'};
 mets = {'phi_deg',     'Demodulation phase \phi used [deg]'
@@ -155,7 +131,6 @@ end
 exportgraphics(f, fullfile(outdir, 'sweep_lag_uncertainty.png'), 'Resolution', 150);
 close(f);
 
-%% ---------------- Representative time histories ----------------
 show = [0.5 1 2];
 f = figure('Color','w', 'Position',[80 80 1250 700], 'Visible','off');
 tl = tiledlayout(f, numel(show), 3, 'TileSpacing','compact');
@@ -185,26 +160,21 @@ exportgraphics(f, fullfile(outdir, 'time_histories.png'), 'Resolution', 150);
 close(f);
 fprintf('\nResults written to %s\n', outdir);
 
-%% ======================= Local functions =======================
 function p = configure(p, ratio, name)
-% Set the true lag and the demodulation phase for one controller.
 p.tau_a = ratio * p.tau_a_nom;
 switch name
     case 'ES phi=0', p.es.phi = 0;
     case 'ES comp',  p.es.phi = phase_comp(p.tau_a_nom, p.c, p.es);
-    case 'ES aware', p.es.phi = phase_comp(p.tau_a,     p.c, p.es);
+    case 'ES aware', p.es.phi = phase_comp(p.tau_a,     p.c, p.es);    % uses the true lag
 end
 end
 
 function phi = phase_comp(tau_a, c, es)
-% Phase lag at the dither frequency w (see PHASE_COMPENSATION_EXPLAINED.md):
-%   slip loop c/(s + c)  +  actuator 1/(1 + tau_a s)  -  HPF lead s/(s + wh)
 phi = atan(es.w/c) + atan(es.w*tau_a) - atan(es.wh/es.w);
 end
 
 function [xdot, meas] = plant(x, u_cmd, p)
-% Quarter-car with first-order brake actuator, states x = [v; w; s; u].
-% Brake torque is dissipative: it can lock the wheel but never reverse it.
+% x = [v; w; s; Tb], first-order actuator lag on the brake torque
 v = x(1);  w = x(2);  u = x(4);
 N      = p.m * p.g;
 lambda = (v - p.R*w) / v;
@@ -217,7 +187,7 @@ meas = struct('lambda', lambda, 'mu', mu, 'ax', vdot, 'u', u);
 end
 
 function [dX, sig] = closed_loop(t, X, p)
-x = X(1:4);  z = X(5:7);                    % plant [v;w;s;u], ES [lambda_hat;y_lp;xi]
+x = X(1:4);  z = X(5:7);
 [~, meas] = plant(x, 0, p);
 [zdot, lambda0, xi] = pesc(t, z, meas.mu, p);
 u_cmd = slip_controller(x, meas, lambda0, p);
@@ -227,7 +197,6 @@ sig = struct('lambda', meas.lambda, 'mu', meas.mu, 'u', meas.u, 'u_cmd', u_cmd, 
 end
 
 function res = simulate(p)
-% Run one closed-loop simulation, recompute signals, compute metrics.
 v0 = p.sim.v0;
 X0 = [v0; v0/p.R; 0; 0; p.sim.lambda_hat0; p.mu_fun(p.sim.lambda_hat0); 0];
 opts = odeset('Events', @(t,X) stop_event(X, p.sim.v_stop), ...
@@ -245,12 +214,10 @@ res = struct('t', t, 'sig', sig, 'metrics', metrics(t, sig, p));
 end
 
 function [val, term, dir] = stop_event(X, v_stop)
-val = X(1) - v_stop;  term = 1;  dir = -1;     % stop when v drops to v_stop
+val = X(1) - v_stop;  term = 1;  dir = -1;
 end
 
 function M = metrics(t, sig, p)
-% Report metrics (Section 5), time-weighted because ode45 steps are nonuniform.
-% *_hs = restricted to v >= 5 m/s; lock = slip > 0.5; lock_v = speed at first lock.
 T  = t(end) - t(1);
 tw = @(y) trapz(t, y) / T;
 M.reached    = sig.v(end) <= p.sim.v_stop + 1e-6;
