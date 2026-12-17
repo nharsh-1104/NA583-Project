@@ -1,20 +1,7 @@
-
-% RUN_PESC_ROAD_CHANGE
-%
-% Comparison of Original PESC and Enhanced PESC
-% under two road-grip scenarios:
-%
-%   Case 1: Decreasing Grip
-%   Case 2: Increasing Grip
-%
-% Both scenarios run automatically.
-% Original plant and PESC controller files remain unchanged.
-
 clear;
 clc;
 close all;
 
-%% 1. Original vehicle parameters
 
 p_base.m = 400;
 p_base.g = 9.81;
@@ -24,7 +11,6 @@ p_base.B = 0.01;
 p_base.Tmax = 5000;
 p_base.c = 20;
 
-%% 2. Original friction parameters
 
 p_base.lambda_star = 0.05;
 p_base.mu_star = 0.60;
@@ -32,7 +18,6 @@ p_base.mu_star = 0.60;
 p_base.mu_fun = @(lam) ...
     2*0.60*0.05*lam ./ (0.05^2 + lam.^2);
 
-%% 3. Original PESC parameters
 
 p_base.es.a = 0.02;
 p_base.es.w = 10;
@@ -41,7 +26,6 @@ p_base.es.wl = 3;
 p_base.es.k = 8;
 p_base.es.phi = 0;
 
-%% 4. Simulation parameters
 
 p_base.sim.v0 = 33.33;
 p_base.sim.lambda_hat0 = 0.10;
@@ -49,31 +33,25 @@ p_base.sim.v_stop = 1.0;
 p_base.sim.t_end = 40;
 p_base.sim.dt = 0.001;
 
-%% 5. Enhanced road-change controller parameters
 
-% Detection thresholds
 
 p_base.roadctrl.abs_mu_threshold = 0.025;
 p_base.roadctrl.rel_mu_threshold = 0.15;
 p_base.roadctrl.max_lambda_step = 0.015;
 
-% Detector timing
 
 p_base.roadctrl.arm_time = 0.50;
 p_base.roadctrl.refractory_time = 0.70;
 
-% Adaptation freeze duration
 
 p_base.roadctrl.freeze_on_drop = 0.30;
 p_base.roadctrl.freeze_on_rise = 0.10;
 
-% Slip estimate adjustment
 
 p_base.roadctrl.downscale = 0.70;
 p_base.roadctrl.lambda_min = 0.03;
 p_base.roadctrl.lambda_max = 0.30;
 
-%% 6. Define the two road-grip scenarios
 
 scenarios = {'decreasing_grip', 'increasing_grip'};
 
@@ -81,11 +59,9 @@ scenario_names = {'Decreasing Grip', 'Increasing Grip'};
 
 all_results = struct();
 
-%% 7. Run both scenarios
 
 for case_idx = 1:numel(scenarios)
 
-    % Reset parameters for each scenario
 
     p = p_base;
 
@@ -122,7 +98,6 @@ for case_idx = 1:numel(scenarios)
 
     validate_road(p.road);
 
-    %% 8. Constant-grip reference case
 
     p_fixed = p;
 
@@ -134,21 +109,16 @@ for case_idx = 1:numel(scenarios)
     p_fixed.road.lambda_peaks = ...
         p.road.lambda_peaks(1);
 
-    %% 9. Run the three controller comparisons
 
-    % Original PESC with constant initial grip
 
     original_fixed = simulate_case(p_fixed, false);
 
-    % Original PESC with changing grip
 
     original_change = simulate_case(p, false);
 
-    % Enhanced PESC with changing grip
 
     modified_change = simulate_case(p, true);
 
-    %% 10. Original baseline verification
 
     t_ode = [];
     X_ode = [];
@@ -189,7 +159,6 @@ for case_idx = 1:numel(scenarios)
 
     end
 
-    %% 11. Print scenario information
 
     fprintf('\n');
     fprintf('========================================\n');
@@ -213,7 +182,6 @@ for case_idx = 1:numel(scenarios)
 
     fprintf('\n');
 
-    %% 12. Print controller performance
 
     print_case( ...
         'Original PESC - Constant Grip', ...
@@ -227,7 +195,6 @@ for case_idx = 1:numel(scenarios)
         'Enhanced PESC - Changing Grip', ...
         modified_change);
 
-    %% 13. Print road-change detections
 
     fprintf('\nEnhanced Controller Detections:\n');
 
@@ -260,7 +227,6 @@ for case_idx = 1:numel(scenarios)
 
     end
 
-    %% 14. Calculate braking performance improvement
 
     if original_change.stopped && modified_change.stopped
 
@@ -310,7 +276,6 @@ for case_idx = 1:numel(scenarios)
 
     end
 
-    %% 15. Generate comparison figure
 
     fig = figure( ...
         'Name',scenario_name, ...
@@ -321,13 +286,11 @@ for case_idx = 1:numel(scenarios)
         'FontSize',16, ...
         'FontWeight','bold');
 
-    % Common plot colors
 
     color_fixed = [0.50 0.50 0.50];
     color_original = [0.85 0.15 0.15];
     color_modified = [0.00 0.35 0.80];
 
-    %% Plot 1: Friction coefficient
 
     subplot(3,2,1);
 
@@ -378,7 +341,6 @@ for case_idx = 1:numel(scenarios)
 
     grid on;
 
-    %% Plot 2: Actual wheel slip
 
     subplot(3,2,2);
 
@@ -427,7 +389,6 @@ for case_idx = 1:numel(scenarios)
 
     grid on;
 
-    %% Plot 3: Estimated optimal slip
 
     subplot(3,2,3);
 
@@ -462,7 +423,6 @@ for case_idx = 1:numel(scenarios)
     mark_boundaries(modified_change.switch_times, ...
         color_modified);
 
-    % Show detected grip changes
 
     for j = 1:numel(modified_change.detected_times)
 
@@ -493,7 +453,6 @@ for case_idx = 1:numel(scenarios)
 
     grid on;
 
-    %% Plot 4: Vehicle speed
 
     subplot(3,2,4);
 
@@ -532,7 +491,6 @@ for case_idx = 1:numel(scenarios)
 
     grid on;
 
-    %% Plot 5: Applied brake torque
 
     subplot(3,2,5);
 
@@ -571,7 +529,6 @@ for case_idx = 1:numel(scenarios)
 
     grid on;
 
-    %% Plot 6: Braking distance
 
     subplot(3,2,6);
 
@@ -613,7 +570,6 @@ for case_idx = 1:numel(scenarios)
     grid on;
 
    
-    %% 17. Store combined results
 
     all_results.(scenario).parameters = p;
 
@@ -636,12 +592,8 @@ end
 
 
 
-%% =====================================================
-%                  HELPER FUNCTIONS
-% ======================================================
 
 
-%% Validate road schedule
 
 function validate_road(road)
 
@@ -661,7 +613,6 @@ function validate_road(road)
 end
 
 
-%% Simulate one controller case
 
 function out = simulate_case(p,enhanced)
 
@@ -669,7 +620,6 @@ function out = simulate_case(p,enhanced)
 
     sample_count = floor(p.sim.t_end/h)+1;
 
-    % Initial filter value for the initial grip condition
 
     initial_mu = ...
         2*p.road.mu_peaks(1)* ...
@@ -678,7 +628,6 @@ function out = simulate_case(p,enhanced)
         (p.road.lambda_peaks(1)^2 + ...
         p.sim.lambda_hat0^2);
 
-    % Combined plant and PESC initial states
 
     X = [p.sim.v0;
          p.sim.v0/p.R;
@@ -687,7 +636,6 @@ function out = simulate_case(p,enhanced)
          initial_mu;
          0];
 
-    % Road-change monitor states
 
     state.previous_mu = NaN;
     state.previous_lambda = NaN;
@@ -699,7 +647,6 @@ function out = simulate_case(p,enhanced)
     state.detected_signs = [];
     state.detected_dmu = [];
 
-    % Preallocate simulation outputs
 
     fields = {'t','v','w','s','lambda','mu', ...
               'lambda0','lambda_hat','xi','u', ...
@@ -713,7 +660,6 @@ function out = simulate_case(p,enhanced)
 
     n = sample_count;
 
-    %% Simulation loop
 
     for i = 1:sample_count
 
@@ -722,7 +668,6 @@ function out = simulate_case(p,enhanced)
         [~,meas] = ...
             abs_plant_roadchange(X(1:3),0,p);
 
-        % Enhanced road-change monitoring
 
         if enhanced
 
@@ -734,12 +679,10 @@ function out = simulate_case(p,enhanced)
 
         end
 
-        % Evaluate closed-loop response
 
         [~,signal] = ...
             closed_loop(t,X,p,enhanced,state);
 
-        % Store simulation outputs
 
         out.t(i) = t;
 
@@ -762,8 +705,6 @@ function out = simulate_case(p,enhanced)
         out.lambda_peak_true(i) = ...
             meas.lambda_peak_true;
 
-        % Stop simulation at specified vehicle speed
-        % or at the final sample.
 
         if X(1) <= p.sim.v_stop || i == sample_count
 
@@ -772,7 +713,6 @@ function out = simulate_case(p,enhanced)
 
         end
 
-        %% Fourth-order Runge-Kutta integration
 
         k1 = closed_loop( ...
             t,X,p,enhanced,state);
@@ -791,7 +731,6 @@ function out = simulate_case(p,enhanced)
 
     end
 
-    %% Trim unused samples
 
     for j = 1:numel(fields)
 
@@ -801,7 +740,6 @@ function out = simulate_case(p,enhanced)
 
     end
 
-    %% Determine actual grip-transition times
 
     out.switch_times = ...
         NaN(size(p.road.boundaries));
@@ -820,7 +758,6 @@ function out = simulate_case(p,enhanced)
 
     end
 
-    %% Store detected events
 
     out.detected_times = state.detected_times;
 
@@ -833,7 +770,6 @@ function out = simulate_case(p,enhanced)
 end
 
 
-%% Combined closed-loop dynamics
 
 function [dX,signal] = ...
     closed_loop(t,X,p,enhanced,state)
@@ -852,22 +788,18 @@ function [dX,signal] = ...
 
     else
 
-        % Original PESC controller
 
         [zdot,lambda0,xi] = ...
             pesc(t,z,meas.mu,p);
 
     end
 
-    % Original slip controller
 
     u = slip_controller(x,meas,lambda0,p);
 
-    % Changing-grip plant dynamics
 
     xdot = abs_plant_roadchange(x,u,p);
 
-    % Combined state derivative
 
     dX = [xdot;zdot];
 
@@ -878,7 +810,6 @@ function [dX,signal] = ...
 end
 
 
-%% Original baseline dynamics
 
 function dX = original_rhs(t,X,p)
 
@@ -900,7 +831,6 @@ function dX = original_rhs(t,X,p)
 end
 
 
-%% Stopping condition
 
 function [value,isterminal,direction] = ...
     stop_at_speed(~,X,v_stop)
@@ -914,7 +844,6 @@ function [value,isterminal,direction] = ...
 end
 
 
-%% Mark actual transition times
 
 function mark_boundaries(times,line_color)
 
@@ -934,7 +863,6 @@ function mark_boundaries(times,line_color)
 end
 
 
-%% Print simulation performance
 
 function print_case(label,d)
 
