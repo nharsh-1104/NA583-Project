@@ -1,38 +1,16 @@
-%RUN_PHASE_SWEEP  Combined case: vary only the demodulation phase phi.
-%
-%   Uses the Stacked controller of combined_controllers.m (all three
-%   modifications, road-change detector thresholds from the road-change
-%   case) and changes nothing except phi. Every phi sees the same ten
-%   noise seeds on both road schedules. The original PESC is included as
-%   the reference.
-%
-%   The formula value (53.9 deg) over-corrects in this case. phi = 10 deg
-%   gives the shortest braking on decreasing grip and beats the original
-%   PESC on both schedules; it is used as ctrl(4) 'Retuned'.
-%
-%   Writes to results_combined/:
-%     phase_sweep_runs.csv      one row per run
-%     phase_sweep_summary.csv   mean / SD over seeds for each phi
-%     combined_phi_decreasing.png, combined_phi_increasing.png
-%         speed and slip estimate for Original, phi = 53.9 deg and
-%         phi = 10 deg (seed 8, close to the ten-seed means)
-%
-%   Runtime: roughly 5-10 minutes (180 runs).
-
 clear; clc; close all;
 
 p        = combined_params();
 ctrl     = combined_controllers(p);
 profiles = {'decreasing', 'increasing'};
 seeds    = 0:9;
-plot_seed = 8;
+plot_seed = 8;    % distances close to the ten-seed means
 phi_formula = rad2deg(ctrl(2).phi);
-phis     = [0 5 10 15 20 28.5 40 phi_formula];    % deg; 28.5 = second-order lag model
+phis     = [0 5 10 15 20 28.5 40 phi_formula];    % 28.5 = second-order lag model
 
 outdir = fullfile(fileparts(mfilename('fullpath')), 'results_combined');
 if ~exist(outdir, 'dir'), mkdir(outdir); end
 
-%% ---------------- Run all cases ----------------
 rows = {};
 for ip = 1:numel(profiles)
     road = p.roads.(profiles{ip});
@@ -56,7 +34,6 @@ T = cell2table(rows, 'VariableNames', {'profile', 'controller', 'phi_deg', 'seed
     'reached', 'time_s', 'distance_m', 'matched', 'false_events'});
 writetable(T, fullfile(outdir, 'phase_sweep_runs.csv'));
 
-%% ---------------- Summary ----------------
 S = {};
 fprintf('\n%-11s %-9s %7s %18s %8s %8s\n', 'Profile', 'Control', 'phi', 'Distance (m)', 'Matched', 'False');
 for ip = 1:numel(profiles)
@@ -78,12 +55,11 @@ Sum = cell2table(S, 'VariableNames', {'profile', 'controller', 'phi_deg', 'reach
     'dist_mean_m', 'dist_sd_m', 'matched', 'false_events'});
 writetable(Sum, fullfile(outdir, 'phase_sweep_summary.csv'));
 
-%% ---------------- Example time histories ----------------
 names  = {'Original PESC', ...
           sprintf('Stacked, \\phi = %.1f^\\circ (formula)', phi_formula), ...
           'Stacked, \phi = 10^\circ (retuned)'};
 cases  = {ctrl(1), ctrl(2), ctrl(4)};
-colors = {[0.45 0.45 0.45], [0.75 0.20 0.20], [0.10 0.40 0.70]};   % grey, red, blue
+colors = {[0.45 0.45 0.45], [0.75 0.20 0.20], [0.10 0.40 0.70]};
 styles = {'--', '-', '-'};
 titles = {'Decreasing grip (dry \rightarrow wet \rightarrow ice)', ...
           'Increasing grip (ice \rightarrow wet \rightarrow dry)'};

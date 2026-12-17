@@ -1,23 +1,10 @@
-%RUN_PESC_COMBINED  Combined case: actuator lag + noisy friction + road changes.
-%
-%   Runs the four controllers of combined_controllers.m on both road
-%   schedules for several noise seeds, prints a summary table, and saves
-%   per-run results, the summary and example time histories to
-%   results_combined/.
-%
-%   Needs (same folder): abs_plant.m, slip_controller.m, combined_params.m,
-%   combined_controllers.m, pesc_combined.m, road_detector.m,
-%   simulate_combined.m, combined_metrics.m
-%
-%   Runtime: roughly 1-3 s per run (80 runs with the defaults below).
-
 clear; clc; close all;
 
 p        = combined_params();
 ctrl     = combined_controllers(p);
 profiles = {'decreasing', 'increasing'};
-seeds    = 0:9;        % noise seeds; every controller sees the same noise per seed
-plot_seed = 7;         % seed shown in the time-history figures
+seeds    = 0:9;
+plot_seed = 7;
 
 outdir = fullfile(fileparts(mfilename('fullpath')), 'results_combined');
 if ~exist(outdir, 'dir'), mkdir(outdir); end
@@ -25,7 +12,6 @@ if ~exist(outdir, 'dir'), mkdir(outdir); end
 fprintf('Combined case: lag %.0f ms, noise SD %.3f, phase correction %.1f deg (formula), %.1f deg (retuned)\n\n', ...
         1000 * p.dist.tau_a, p.dist.noise_sd, rad2deg(ctrl(2).phi), rad2deg(ctrl(4).phi));
 
-%% ---------------- Run all cases ----------------
 rows = {};
 example = struct();
 for ip = 1:numel(profiles)
@@ -51,7 +37,6 @@ T = cell2table(rows, 'VariableNames', {'profile', 'controller', 'seed', 'reached
     'max_slip', 'boundaries', 'matched', 'false_events'});
 writetable(T, fullfile(outdir, 'combined_runs.csv'));
 
-%% ---------------- Summary over seeds ----------------
 S = {};
 for ip = 1:numel(profiles)
     for ic = 1:numel(ctrl)
@@ -76,8 +61,7 @@ for r = 1:height(Sum)
         Sum.matched(r), Sum.boundaries(r), Sum.false_events(r));
 end
 
-%% ---------------- Example time histories ----------------
-colors = {[0.45 0.45 0.45], [0.75 0.20 0.20], [0.85 0.55 0.10], [0.10 0.40 0.70]};   % grey, red, orange, blue
+colors = {[0.45 0.45 0.45], [0.75 0.20 0.20], [0.85 0.55 0.10], [0.10 0.40 0.70]};
 styles = {'--', '-', ':', '-'};
 for ip = 1:numel(profiles)
     runs = example.(profiles{ip});

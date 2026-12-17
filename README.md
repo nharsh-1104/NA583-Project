@@ -12,7 +12,7 @@ The single-disturbance cases are on the `with-lag`, `Noise-in-mu` and
 `sudden-road-change` branches. This branch starts from `sudden-road-change`
 (whose road-change scripts are still here) and adds the combined-case files
 listed below. The core model files (`abs_plant.m`, `slip_controller.m`,
-`pesc.m`) are identical to `main`.
+`pesc.m`) have the same code as `main` (only comments removed).
 
 ## How to run
 
@@ -83,9 +83,9 @@ other setting of Stacked and only uses phi = 10 deg, which was chosen from
 
 | File | Role | Status |
 |---|---|---|
-| `abs_plant.m` | quarter-car plant, Zhang & Ordonez Eq. (6.1)-(6.3) | from `main`, unchanged |
-| `slip_controller.m` | feedback-linearizing slip controller, Eq. (6.5) | from `main`, unchanged |
-| `pesc.m`, `run_pesc_constant_mu.m` | original PESC and constant-road baseline | from `main`, unchanged |
+| `abs_plant.m` | quarter-car plant, Zhang & Ordonez Eq. (6.1)-(6.3) | from `main`, code unchanged |
+| `slip_controller.m` | feedback-linearizing slip controller, Eq. (6.5) | from `main`, code unchanged |
+| `pesc.m`, `run_pesc_constant_mu.m` | original PESC and constant-road baseline | from `main`, code unchanged |
 | `combined_params.m` | **all settings in one place** (plant, gains, disturbances, roads) | new |
 | `combined_controllers.m` | definitions of Original / Stacked / Guarded / Retuned | new |
 | `pesc_combined.m` | `pesc.m` plus phase, dead zone, gain schedule and hold | new |
