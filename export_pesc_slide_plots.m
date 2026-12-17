@@ -1,5 +1,4 @@
 function export_pesc_slide_plots()
-% Recreate the single-run plots and table used in the presentation.
 noise_seed = 7;
 simulate_pesc_noise_case
 folder = fullfile(fileparts(mfilename('fullpath')),'presentation');

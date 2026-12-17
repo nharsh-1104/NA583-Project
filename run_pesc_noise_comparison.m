@@ -1,12 +1,3 @@
-%RUN_PESC_NOISE_COMPARISON Four-case ABS/PESC measurement-noise experiment.
-% No initialization script needs to run first.
-% Required in this folder: abs_plant.m, slip_controller.m, pesc.m,
-%                         pesc_robust.m, simulate_pesc_noise_case.m.
-% A = original/clean; B = original/noisy;
-% C = modified/clean; D = modified/same noise as B.
-% Noise enters ONLY the performance measurement supplied to PESC.
-
-
 clear; clc; close all;
 script_folder = fileparts(mfilename('fullpath'));
 addpath(script_folder);
@@ -20,7 +11,6 @@ end
 noise_seed = 7;
 simulate_pesc_noise_case
 
-%% 6. Plots: identical colors identify cases in every figure
 colors = [0 0.35 0.8; 0.85 0.2 0.1; 0.1 0.6 0.3; 0.55 0.15 0.75];
 figure('Name','Four-case PESC comparison','Color','w','Position',[60 60 1250 800]);
 subplot(3,2,1); plot_cases(results,'mu_true',colors);
@@ -73,10 +63,6 @@ for k = 1:4
     if k == 2, title('Higher is better'); else, title('Lower is better'); end
 end
 
-% Results remain in the MATLAB workspace. Optional file export:
-% writetable(summary_table, fullfile(script_folder,'noise_comparison_metrics.csv'));
-% save(fullfile(script_folder,'noise_comparison_results.mat'), ...
-%     'results','summary_table','p','noise_time','noise_samples','noise_seed');
 
 function plot_cases(results,field,colors)
     hold on; grid on;

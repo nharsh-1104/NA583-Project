@@ -1,5 +1,4 @@
 function study = validate_pesc_noise()
-% Reproduce the slide example and evaluate fresh matched noise sequences.
 seeds = [7 101:120];
 trials = cell(numel(seeds),1);
 folder = fullfile(fileparts(mfilename('fullpath')),'presentation');

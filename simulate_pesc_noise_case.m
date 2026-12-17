@@ -1,5 +1,3 @@
-% Shared simulation script. Caller supplies noise_seed and retains all results.
-%% 1. Plant and original controller parameters (unchanged)
 p.m = 400; p.g = 9.81; p.R = 0.3; p.I = 1.0;
 p.B = 0.01; p.Tmax = 5000;
 p.lambda_star = 0.05; p.mu_star = 0.60;
@@ -16,38 +14,32 @@ t_end = 20;
 evaluation_start = 2.0;
 output_dt = 0.002;
 
-%% 2. Noise and robust-controller settings: edit these for your study
-noise_sigma = 0.05;  % SD of Gaussian samples, in friction-coefficient units
-noise_Ts = 0.02;     % sample interval [s]; linear interpolation between samples
+noise_sigma = 0.05;
+noise_Ts = 0.02;
 
 
-p.robust.delta = 0.005; % Lowest mean estimate RMSE in the fixed-road threshold study
-p.robust.sigma = 0;     % Disable the pull toward the initial guess
+p.robust.delta = 0.005;
+p.robust.sigma = 0;
 p.robust.lambda_safe = lambda_hat0;
 p.robust.final_gain = 1.5;
-p.robust.gain_tau = 0.65; % Seconds, approximately one dither period
+p.robust.gain_tau = 0.65;
 
 assert(noise_sigma >= 0 && noise_Ts > 0);
 assert(p.robust.delta >= 0 && p.robust.sigma >= 0);
 assert(p.robust.lambda_safe >= 0.03 && p.robust.lambda_safe <= 0.30);
 
-%% 3. Generate noise ONCE, before calling the ODE solver
 rng(noise_seed, 'twister');
 noise_time = (0:noise_Ts:(t_end + noise_Ts))';
 noise_samples = noise_sigma * randn(size(noise_time));
 noise_fun = griddedInterpolant(noise_time, noise_samples, 'linear', 'nearest');
-% The same interpolant is used by B and D: n_B(t) == n_D(t).
-% The interpolated waveform is colored, finite-bandwidth noise, not ideal
-% continuous-time white noise. Its time RMS differs from sample SD.
 
-%% 4. Run all four independent braking simulations
 case_names = {'A: Original, clean'; 'B: Original, noisy'; ...
               'C: Modified, clean'; 'D: Modified, noisy'};
 modified = [false false true true];
 noisy = [false true false true];
 x0 = [v0; v0/p.R; 0];
 z0 = [lambda_hat0; p.mu_fun(lambda_hat0); 0];
-X0 = [x0; z0]; % identical initial states, matching the original script
+X0 = [x0; z0];
 opts = odeset('Events', @(t,X) stop_event(t,X,v_stop), ...
     'RelTol', 1e-6, 'AbsTol', 1e-8, 'MaxStep', min(1e-3,noise_Ts/5));
 results = struct([]);
@@ -72,16 +64,15 @@ for j = 1:4
     r.lambda_hat = Xq(:,4);
     r.reached_threshold = ~isempty(sol.xe);
     if j == 1
-    results = r;       % Initialize using the actual result fields
+    results = r;
     else
-    results(j) = r;    % Append subsequent cases
+    results(j) = r;
     end
     if ~r.reached_threshold
         warning('%s did not reach 1 m/s by t_end.',r.name);
     end
 end
 
-%% 5. Fair metrics: use the SAME post-transient time window for all cases
 common_end = min(arrayfun(@(r) r.t(end),results));
 assert(common_end > evaluation_start, 'Reduce evaluation_start.');
 metric_t = unique([(evaluation_start:output_dt:common_end)'; common_end]);
@@ -122,7 +113,6 @@ fprintf('B versus D: compare true friction, distance, and estimate RMSE.\n');
 fprintf('A versus C: check the clean-performance cost of the modification.\n');
 fprintf('One seed is an example, not evidence of general robustness.\n');
 
-%% Local helpers: MATLAB calls these automatically
 function [dX,sig] = closed_loop(t,X,p,modified,noisy,noise_fun)
     x = X(1:3); z = X(4:6);
     [~,meas] = abs_plant(x,0,p);
@@ -136,7 +126,6 @@ function [dX,sig] = closed_loop(t,X,p,modified,noisy,noise_fun)
         [zdot,lambda0,xi] = pesc(t,z,y,p);
         xi_used = xi;
     end
-    % meas.ax stays clean: isolate noise in the outer optimization loop.
     u = slip_controller(x,meas,lambda0,p);
     xdot = abs_plant(x,u,p);
     dX = [xdot;zdot];

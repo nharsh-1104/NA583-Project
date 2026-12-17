@@ -1,5 +1,4 @@
 function scores = check_deadzone()
-% Use the comparison script's plant, solver, initial states and gain schedule.
 noise_seed = 7;
 simulate_pesc_noise_case
 thresholds = [0 .001 .002 .003 .005];
